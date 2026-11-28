@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Books Library</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <main class="container py-5">
+        <header class="mb-4">
+            <h1 class="display-6">Books Library</h1>
+            <p class="text-secondary">Browse and add books.</p>
+        </header>
+
+        <div id="message" class="alert d-none" role="alert"></div>
+
+        <section class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5 card-title">Add a book</h2>
+
+                <form id="addBookForm">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="title" class="form-label">Title</label>
+                            <input id="title" name="title" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="authorName" class="form-label">Author name</label>
+                            <input id="authorName" name="authorName" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-2 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input id="isAvailable" name="isAvailable" type="checkbox" class="form-check-input"
+                                    checked>
+                                <label for="isAvailable" class="form-check-label">
+                                    Available
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="submitButton" class="btn btn-primary mt-3" type="submit">
+                        Add book
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 card-title mb-0">Books</h2>
+                    <button id="refreshButton" class="btn btn-outline-secondary btn-sm">
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Title</th>
+                                <th scope="col">Author</th>
+                                <th scope="col">Availability</th>
+                            </tr>
+                        </thead>
+                        <tbody id="booksTable">
+                            <tr>
+                                <td colspan="4" class="text-secondary">Loading books…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
+    <script>
+        const booksUrl = "/api/books";
+
+        function showMessage(text, type) {
+            $("#message")
+                .removeClass("d-none alert-success alert-danger alert-info")
+                .addClass("alert-" + type)
+                .text(text);
+        }
+
+        function showRequestError(xhr) {
+            const body = xhr.responseJSON;
+
+            if (body && body.errors) {
+                const messages = Object.values(body.errors).flat().join(" ");
+                showMessage(messages, "danger");
+                return;
+            }
+
+            showMessage(
+                (body && (body.detail || body.title)) ||
+                `Request failed (${xhr.status}).`,
+                "danger"
+            );
+        }
+
+        function loadBooks() {
+            $("#booksTable").html(
+                '<tr><td colspan="4" class="text-secondary">Loading books…</td></tr>'
+            );
+
+            $.getJSON(booksUrl)
+                .done(function (books) {
+                    $("#booksTable").empty();
+
+                    if (books.length === 0) {
+                        $("#booksTable").append(
+                            '<tr><td colspan="4" class="text-secondary">No books yet.</td></tr>'
+                        );
+                        return;
+                    }
+
+                    books.forEach(function (book) {
+                        const row = $("<tr>");
+
+                        $("<td>").text(book.id).appendTo(row);
+                        $("<td>").text(book.title).appendTo(row);
+                        $("<td>").text(book.authorName).appendTo(row);
+
+                        const availability = book.isAvailable
+                            ? '<span class="badge text-bg-success">Available</span>'
+                            : '<span class="badge text-bg-secondary">Unavailable</span>';
+
+                        $("<td>").html(availability).appendTo(row);
+                        $("#booksTable").append(row);
+                    });
+                })
+                .fail(showRequestError);
+        }
+
+        $("#addBookForm").on("submit", function (event) {
+            event.preventDefault();
+
+            const book = {
+                title: $("#title").val().trim(),
+                authorName: $("#authorName").val().trim(),
+                isAvailable: $("#isAvailable").is(":checked")
+            };
+
+            $("#submitButton").prop("disabled", true);
+
+            $.ajax({
+                url: booksUrl,
+                method: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(book)
+            })
+                .done(function () {
+                    showMessage("Book added.", "success");
+                    $("#addBookForm")[0].reset();
+                    $("#isAvailable").prop("checked", true);
+                    loadBooks();
+                })
+                .fail(showRequestError)
+                .always(function () {
+                    $("#submitButton").prop("disabled", false);
+                });
+        });
+
+        $("#refreshButton").on("click", loadBooks);
+
+        loadBooks();
+    </script>
+</body>
+
+</html>
