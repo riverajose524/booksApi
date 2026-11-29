@@ -7,6 +7,8 @@ An ASP.NET Core 10 Web API for managing books. It uses Entity Framework Core wit
 - `GET /api/books` — list books
 - `GET /api/books/{id}` — get a book by ID
 - `POST /api/books` — add a book
+- `PUT /api/books/{id}` — update a book
+- `DELETE /api/books/{id}` — delete a book
 
 ## Run with Docker Compose
 
@@ -41,8 +43,8 @@ Create or update a Kubernetes Secret from the local `.env` file, then build and 
 
 ```powershell
 kubectl create secret generic books-db-secret --from-env-file=.env --dry-run=client -o yaml | kubectl apply -f -
-docker compose build api
-kind load docker-image books-api:latest --name books
+docker build -t books-api:v2 .
+kind load docker-image books-api:v2 --name books
 ```
 
 Deploy MySQL and wait until it is ready:

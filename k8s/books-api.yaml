@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: books-api
-          image: books-api:latest
+          image: books-api:v2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

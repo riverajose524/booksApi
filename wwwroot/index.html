@@ -13,14 +13,14 @@
     <main class="container py-5">
         <header class="mb-4">
             <h1 class="display-6">Books Library</h1>
-            <p class="text-secondary">Browse and add books.</p>
+            <p class="text-secondary">Browse, add, edit, and remove books.</p>
         </header>
 
         <div id="message" class="alert d-none" role="alert"></div>
 
         <section class="card shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h5 card-title">Add a book</h2>
+                <h2 id="formHeading" class="h5 card-title">Add a book</h2>
 
                 <form id="addBookForm">
                     <div class="row g-3">
@@ -48,6 +48,9 @@
                     <button id="submitButton" class="btn btn-primary mt-3" type="submit">
                         Add book
                     </button>
+                    <button id="cancelEditButton" class="btn btn-outline-secondary mt-3 d-none" type="button">
+                        Cancel edit
+                    </button>
                 </form>
             </div>
         </section>
@@ -69,11 +72,12 @@
                                 <th scope="col">Title</th>
                                 <th scope="col">Author</th>
                                 <th scope="col">Availability</th>
+                                <th scope="col">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="booksTable">
                             <tr>
-                                <td colspan="4" class="text-secondary">Loading books…</td>
+                                <td colspan="5" class="text-secondary">Loading books…</td>
                             </tr>
                         </tbody>
                     </table>
@@ -85,6 +89,8 @@
     <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
     <script>
         const booksUrl = "/api/books";
+        let editingBookId = null;
+        let booksById = new Map();
 
         function showMessage(text, type) {
             $("#message")
@@ -111,16 +117,17 @@
 
         function loadBooks() {
             $("#booksTable").html(
-                '<tr><td colspan="4" class="text-secondary">Loading books…</td></tr>'
+                '<tr><td colspan="5" class="text-secondary">Loading books…</td></tr>'
             );
 
             $.getJSON(booksUrl)
                 .done(function (books) {
                     $("#booksTable").empty();
+                    booksById = new Map(books.map(book => [String(book.id), book]));
 
                     if (books.length === 0) {
                         $("#booksTable").append(
-                            '<tr><td colspan="4" class="text-secondary">No books yet.</td></tr>'
+                            '<tr><td colspan="5" class="text-secondary">No books yet.</td></tr>'
                         );
                         return;
                     }
@@ -137,6 +144,19 @@
                             : '<span class="badge text-bg-secondary">Unavailable</span>';
 
                         $("<td>").html(availability).appendTo(row);
+
+                        const actions = $("<td>");
+                        $("<button>")
+                            .attr({ type: "button", "data-action": "edit", "data-id": book.id })
+                            .addClass("btn btn-sm btn-outline-primary me-2")
+                            .text("Edit")
+                            .appendTo(actions);
+                        $("<button>")
+                            .attr({ type: "button", "data-action": "delete", "data-id": book.id })
+                            .addClass("btn btn-sm btn-outline-danger")
+                            .text("Delete")
+                            .appendTo(actions);
+                        actions.appendTo(row);
                         $("#booksTable").append(row);
                     });
                 })
@@ -152,23 +172,78 @@
                 isAvailable: $("#isAvailable").is(":checked")
             };
 
+            const isEditing = editingBookId !== null;
+            const requestUrl = isEditing
+                ? `${booksUrl}/${encodeURIComponent(editingBookId)}`
+                : booksUrl;
+
             $("#submitButton").prop("disabled", true);
 
             $.ajax({
-                url: booksUrl,
-                method: "POST",
+                url: requestUrl,
+                method: isEditing ? "PUT" : "POST",
                 contentType: "application/json",
                 data: JSON.stringify(book)
             })
                 .done(function () {
-                    showMessage("Book added.", "success");
-                    $("#addBookForm")[0].reset();
-                    $("#isAvailable").prop("checked", true);
+                    showMessage(isEditing ? "Book updated." : "Book added.", "success");
+                    resetBookForm();
                     loadBooks();
                 })
                 .fail(showRequestError)
                 .always(function () {
                     $("#submitButton").prop("disabled", false);
+                });
+        });
+
+        function resetBookForm() {
+            editingBookId = null;
+            $("#addBookForm")[0].reset();
+            $("#isAvailable").prop("checked", true);
+            $("#formHeading").text("Add a book");
+            $("#submitButton").text("Add book");
+            $("#submitButton").removeClass("btn-success").addClass("btn-primary");
+            $("#cancelEditButton").addClass("d-none");
+        }
+
+        $("#booksTable").on("click", "button[data-action='edit']", function () {
+            const book = booksById.get(String($(this).data("id")));
+            if (!book) return;
+
+            editingBookId = book.id;
+            $("#title").val(book.title);
+            $("#authorName").val(book.authorName);
+            $("#isAvailable").prop("checked", book.isAvailable);
+            $("#formHeading").text(`Edit book #${book.id}`);
+            $("#submitButton").text("Save changes");
+            $("#submitButton").removeClass("btn-primary").addClass("btn-success");
+            $("#cancelEditButton").removeClass("d-none");
+            $("#title").trigger("focus");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        $("#cancelEditButton").on("click", resetBookForm);
+
+        $("#booksTable").on("click", "button[data-action='delete']", function () {
+            const id = $(this).data("id");
+            const book = booksById.get(String(id));
+            if (!book || !window.confirm(`Delete “${book.title}”? This cannot be undone.`)) return;
+
+            const button = $(this).prop("disabled", true);
+            $.ajax({
+                url: `${booksUrl}/${encodeURIComponent(id)}`,
+                method: "DELETE"
+            })
+                .done(function () {
+                    if (editingBookId !== null && String(editingBookId) === String(id)) {
+                        resetBookForm();
+                    }
+                    showMessage(`“${book.title}” was deleted.`, "success");
+                    loadBooks();
+                })
+                .fail(showRequestError)
+                .always(function () {
+                    button.prop("disabled", false);
                 });
         });
 

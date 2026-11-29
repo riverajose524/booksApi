@@ -44,4 +44,30 @@ public class BooksController : ControllerBase
             addedBook);
     }
 
+    [HttpPut("{id:long}")]
+    public async Task<ActionResult<Book>> UpdateBook(long id, Book updatedBook)
+    {
+        var book = await _book.UpdateBookAsync(id, updatedBook);
+
+        if (book is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(book);
+    }
+
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> DeleteBook(long id)
+    {
+        var deleted = await _book.DeleteBookAsync(id);
+
+        if (!deleted)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+    }
+
 }
