@@ -29,5 +29,5 @@ jobs:
       - name: Test
         run: dotnet test ./booksApi.Tests/booksApi.Tests.csproj --configuration Release --no-build --no-restore --verbosity normal
 
-              - name: Run MySQL integration tests
+      - name: Run MySQL integration tests
         run: dotnet test ./booksApi.IntegrationTests/booksApi.IntegrationTests.csproj --configuration Release --verbosity normal
