@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>7f625542-c0a1-48da-a5be-40ac16b9f336</UserSecretsId>
+    <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);booksApi.Tests/**;booksApi.IntegrationTests/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,8 +18,9 @@
     <PackageReference Include="NSwag.AspNetCore" Version="14.8.0" />
   </ItemGroup>
 
-  <ItemGroup>
+<ItemGroup>
   <Compile Remove="booksApi.Tests/**/*.cs" />
+  <Compile Remove="booksApi.IntegrationTests/**/*.cs" />
 </ItemGroup>
 
 </Project>

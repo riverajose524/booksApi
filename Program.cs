@@ -7,13 +7,18 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IBooks, BooksService>();
 
-var connectionString = builder.Configuration
-    .GetConnectionString("BooksDatabase")
-    ?? throw new InvalidOperationException(
-        "Connection string 'BooksDatabase' was not found.");
 
-builder.Services.AddDbContext<BooksContext>(options =>
-    options.UseMySQL(connectionString));
+
+builder.Services.AddDbContext<BooksContext>((serviceProvider, options) =>
+{
+    var connectionString = serviceProvider
+        .GetRequiredService<IConfiguration>()
+        .GetConnectionString("BooksDatabase")
+        ?? throw new InvalidOperationException(
+            "Connection string 'BooksDatabase' was not found.");
+
+    options.UseMySQL(connectionString);
+});
 
 var app = builder.Build();
 
@@ -35,3 +40,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
