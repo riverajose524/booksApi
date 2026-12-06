@@ -1,5 +1,7 @@
 # Books API
 
+[![.NET CI](https://github.com/riverajose524/booksApi/actions/workflows/dotnet.yml/badge.svg)](https://github.com/riverajose524/booksApi/actions/workflows/dotnet.yml)
+
 An ASP.NET Core 10 Web API for managing books. It uses Entity Framework Core with MySQL, serves a small frontend from `wwwroot`, and includes Kubernetes manifests for running the API and database locally with kind.
 
 ## API endpoints
@@ -10,9 +12,13 @@ An ASP.NET Core 10 Web API for managing books. It uses Entity Framework Core wit
 - `PUT /api/books/{id}` — update a book
 - `DELETE /api/books/{id}` — delete a book
 
-## Run with Docker Compose
+## Screenshot
 
-Create a `.env` file in this directory. Use local development credentials and do not commit the file:
+![Books API frontend showing the book form and book list](docs/books-api-screenshot.png)
+
+## Run the app
+
+You need Docker Desktop with its container engine running. Create a `.env` file in the project directory with local credentials (do not commit it):
 
 ```dotenv
 MYSQL_ROOT_PASSWORD=replace-with-a-local-root-password
@@ -20,13 +26,29 @@ MYSQL_USER=booksapp
 MYSQL_PASSWORD=replace-with-a-local-password
 ```
 
-Start the API and MySQL:
+Build and start the API and MySQL database:
 
 ```powershell
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. Compose publishes MySQL on port `3307` and stores its data in the `books_data` volume.
+Open <http://localhost:8080> to use the frontend. The API is available under `/api/books`. Stop the containers with `Ctrl+C`; use `docker compose down` to remove the containers while keeping the database volume.
+
+## Run the tests
+
+Run the unit tests:
+
+```powershell
+dotnet test .\booksApi.Tests\booksApi.Tests.csproj
+```
+
+The integration tests use Testcontainers to start a temporary MySQL 8.4 database, so Docker Desktop must be running. Run them with:
+
+```powershell
+dotnet test .\booksApi.IntegrationTests\booksApi.IntegrationTests.csproj
+```
+
+The GitHub Actions workflow runs the unit and MySQL integration tests on pushes and pull requests to `main`.
 
 ## Run on a local Kubernetes cluster with kind
 
