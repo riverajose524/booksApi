@@ -79,4 +79,64 @@ public class BooksApiIntegrationTests : IAsyncLifetime
         Assert.Equal("Integration Test Book", savedBook.Title);
         Assert.Equal("Test Author", savedBook.AuthorName);
     }
+
+    [Fact]
+    public async Task PutBook_ThenGetById_ReturnsUpdatedBook()
+    {
+        var createResponse = await _client.PostAsJsonAsync("/api/books", new
+        {
+            title = "Original Title",
+            authorName = "Original Author",
+            isAvailable = true
+        });
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var createdBook = await createResponse.Content.ReadFromJsonAsync<Book>();
+        Assert.NotNull(createdBook);
+
+        var updateResponse = await _client.PutAsJsonAsync(
+            $"/api/books/{createdBook.Id}",
+            new
+            {
+                title = "Updated Title",
+                authorName = "Updated Author",
+                isAvailable = false
+            });
+
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+
+        var getResponse = await _client.GetAsync($"/api/books/{createdBook.Id}");
+        Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+
+        var savedBook = await getResponse.Content.ReadFromJsonAsync<Book>();
+        Assert.NotNull(savedBook);
+        Assert.Equal("Updated Title", savedBook.Title);
+        Assert.Equal("Updated Author", savedBook.AuthorName);
+        Assert.False(savedBook.IsAvailable);
+    }
+
+    [Fact]
+    public async Task DeleteBook_ThenGetById_ReturnsNotFound()
+    {
+        var createResponse = await _client.PostAsJsonAsync("/api/books", new
+        {
+            title = "Book to Delete",
+            authorName = "Test Author",
+            isAvailable = true
+        });
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var createdBook = await createResponse.Content.ReadFromJsonAsync<Book>();
+        Assert.NotNull(createdBook);
+
+        var deleteResponse = await _client.DeleteAsync(
+            $"/api/books/{createdBook.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        var getResponse = await _client.GetAsync($"/api/books/{createdBook.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
 }
